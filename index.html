@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>烙图 · 一键替换桌面图标</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Space+Grotesk:wght@400;500;700&display=swap">
+<link rel="alternate" href="./laotu.exe" type="application/octet-stream" title="烙图-一键替换桌面图标.exe">
+<style>
+  /* 安装包随页面一并发布（此规则不作用于任何元素，仅让打包器收录 laotu.exe） */
+  .__pkg-laotu{background-image:url("./laotu.exe")}
+
+  :root{
+    --ink:#05070A;
+    --pan:#0B0F14;
+    --silver:#EEF5FC;
+    --muted:#8290A0;
+    --acid:#B8FF2E;
+    --acid-deep:#7FC400;
+    --hair:rgba(220,234,246,.14);
+    --font:"Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
+    --mono:"Space Grotesk",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:#05070A;
+    color:var(--silver);
+    font-family:var(--font);
+    min-height:100vh;
+    overflow-x:hidden;
+    padding:clamp(18px,4vw,46px) 16px 64px;
+  }
+
+  /* ================= 背景：液态铬 + 酸雾 + 颗粒 ================= */
+  .bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+  .bg .base{
+    position:absolute;inset:-10%;
+    background:
+      radial-gradient(90% 60% at 78% -10%, #26313B 0%, rgba(38,49,59,0) 62%),
+      radial-gradient(70% 50% at 6% 8%, #171D24 0%, rgba(23,29,36,0) 70%),
+      linear-gradient(180deg,#080B10 0%,#05070A 60%,#040608 100%);
+  }
+  /* 左侧压暗，保证标题与卡片在强反光上仍然清晰 */
+  .bg .scrim{
+    position:absolute;inset:0;
+    background:linear-gradient(102deg,rgba(4,6,9,.93) 0%,rgba(4,6,9,.72) 34%,rgba(4,6,9,.22) 62%,rgba(4,6,9,0) 82%);
+  }
+  .blob{
+    position:absolute;mix-blend-mode:screen;will-change:transform;
+    border-radius:47% 53% 42% 58% / 55% 43% 57% 45%;
+  }
+  .blob.b1{
+    width:60vmax;height:60vmax;right:-26vmax;top:-30vmax;
+    background:
+      radial-gradient(circle at 64% 26%, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 34%),
+      conic-gradient(from 190deg,
+      #070A0E 0deg,#EAF2FA 16deg,#404A56 38deg,#F8FBFF 60deg,
+      #161D24 84deg,#C6D4E2 106deg,#20272F 130deg,#FCFDFF 150deg,
+      #333C46 170deg,#94A2B1 188deg,#080B0F 214deg,#E4EEF8 242deg,
+      #262E37 266deg,#F0F7FE 290deg,#48535F 314deg,#D4E0EC 336deg,#070A0E 360deg);
+    opacity:.62;filter:blur(.4px) contrast(1.3) saturate(.9);
+    animation:spin 64s linear infinite;
+  }
+  /* 虹彩酸绿薄膜，压在铬面上做液膜反光 */
+  .blob.b1::after{
+    content:"";position:absolute;inset:0;border-radius:inherit;mix-blend-mode:color-dodge;
+    background:
+      radial-gradient(circle at 70% 30%, rgba(184,255,46,.5) 0%, rgba(184,255,46,0) 42%),
+      conic-gradient(from 90deg, rgba(120,255,220,.28), rgba(184,255,46,.34) 22%, rgba(0,0,0,0) 46%, rgba(190,255,120,.26) 68%, rgba(0,0,0,0) 88%);
+    opacity:.55;
+  }
+  .blob.b2{
+    width:44vmax;height:44vmax;left:-18vmax;bottom:-22vmax;
+    background:conic-gradient(from 40deg,
+      #0B1016 0deg,#C9D7E4 46deg,#2C353F 96deg,#E8F1FA 150deg,
+      #1B222A 210deg,#A6B4C3 268deg,#0B1016 330deg,#0B1016 360deg);
+    opacity:.22;filter:blur(1.5px);
+    animation:spin 96s linear infinite reverse;
+  }
+  .blob.b3{
+    width:40vmax;height:40vmax;right:-8vmax;bottom:6vmax;
+    background:radial-gradient(circle at 50% 50%, rgba(184,255,46,.42), rgba(184,255,46,.06) 55%, transparent 72%);
+    mix-blend-mode:screen;opacity:.5;border-radius:50%;
+    animation:breathe 12s ease-in-out infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes breathe{0%,100%{transform:scale(1);opacity:.36}50%{transform:scale(1.12);opacity:.62}}
+
+  .grid{
+    position:absolute;inset:0;opacity:.24;
+    background-image:
+      linear-gradient(rgba(200,220,240,.055) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(200,220,240,.055) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(70% 60% at 50% 20%,#000 0%,transparent 78%);
+    -webkit-mask-image:radial-gradient(70% 60% at 50% 20%,#000 0%,transparent 78%);
+  }
+  .noise{position:absolute;inset:0;width:100%;height:100%;opacity:.05;mix-blend-mode:overlay}
+  .vign{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 0%,transparent 40%,rgba(0,0,0,.55) 100%)}
+
+  /* ================= 骨架 ================= */
+  .wrap{position:relative;z-index:1;width:100%;max-width:600px;margin:0 auto}
+
+  /* ================= 品牌 ================= */
+  .brand{display:flex;align-items:center;gap:12px}
+  .mark{
+    position:relative;width:40px;height:40px;border-radius:13px;flex:none;
+    background:conic-gradient(from 215deg,#FFFFFF,#7E8B99 22%,#EFF6FE 44%,#333C46 62%,#FFFFFF 80%,#8A97A4 92%,#FFFFFF);
+    box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px rgba(0,0,0,.55),0 8px 18px rgba(0,0,0,.7);
+  }
+  .mark::after{
+    content:"";position:absolute;inset:10px;border-radius:6px;
+    background:linear-gradient(150deg,#EAFFB6,var(--acid) 45%,#6FAF00);
+    box-shadow:0 0 14px rgba(184,255,46,.7),inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  .brand .name{
+    font-size:23px;font-weight:900;letter-spacing:.08em;
+    background:linear-gradient(178deg,#FFFFFF 0%,#D6E3F0 40%,#8896A4 70%,#E9F3FC 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 1px 0 rgba(0,0,0,.6));
+  }
+  .brand .sub{
+    font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:#7E8C9B;
+    border:1px solid var(--hair);border-radius:6px;padding:3px 7px;
+    background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.01));
+  }
+  .brand .ver{
+    margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;
+    color:var(--acid);opacity:.85;
+  }
+
+  /* ================= 主视觉 ================= */
+  h1{
+    margin:30px 0 18px;font-size:clamp(27px,7.2vw,40px);line-height:1.24;
+    font-weight:900;letter-spacing:-.02em;
+  }
+  h1 .chrome{
+    background:linear-gradient(180deg,#FFFFFF 0%,#F4FAFF 26%,#C0CFDF 44%,#FFFFFF 56%,#8B99A8 74%,#EAF3FC 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 1px 0 #5A6672,0 2px 0 #48535F,0 3px 0 #353E48,0 4px 0 #262E36,0 12px 22px rgba(0,0,0,.85);
+    filter:drop-shadow(0 7px 18px rgba(0,0,0,.6));
+  }
+  h1 em{
+    font-style:normal;display:inline-block;
+    background:linear-gradient(180deg,#F4FFD2 0%,var(--acid) 52%,#79BC00 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 22px rgba(184,255,46,.38)) drop-shadow(0 2px 0 rgba(10,14,19,.9));
+  }
+  .lead{font-size:14.5px;line-height:1.9;color:#B4C2D1;margin:0 0 22px}
+  .lead .dim{color:#7C8A98}
+
+  /* ================= 滚动齿条 ================= */
+  .ticker{
+    position:relative;margin:0 0 20px;padding:9px 0;overflow:hidden;
+    border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.008));
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);
+  }
+  .ticker .row{display:flex;width:max-content;animation:run 34s linear infinite}
+  .ticker span{
+    font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:#B8C6D5;
+    white-space:nowrap;padding-right:22px;
+  }
+  .ticker span b{color:var(--acid);font-weight:500}
+  @keyframes run{to{transform:translateX(-50%)}}
+
+  /* ================= 金属面板 ================= */
+  .card{
+    position:relative;border-radius:20px;padding:22px;
+    background:
+      linear-gradient(158deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 46%),
+      linear-gradient(180deg,#1B222A 0%,#121820 46%,#0B0F15 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.3),
+      inset 0 -1px 0 rgba(0,0,0,.8),
+      0 22px 46px -18px rgba(0,0,0,.95),
+      0 3px 0 rgba(255,255,255,.03);
+  }
+  .card::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
+    background:linear-gradient(180deg,#EAF3FC 0%,#6B7885 22%,#232A32 56%,#7E8B99 82%,#C9D7E5 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:.75;
+  }
+  .card + .card{margin-top:14px}
+
+  /* ================= 解锁后 ================= */
+  .hidden{display:none}
+  .dl{
+    display:block;text-align:center;text-decoration:none;position:relative;
+    border-radius:16px;padding:19px 18px;
+    color:#0A1400;font-weight:900;font-size:17px;letter-spacing:.03em;
+    background:linear-gradient(180deg,#F1FFC7 0%,var(--acid) 44%,#8ED100 78%,#A6EC12 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 2px rgba(60,100,0,.35),
+      0 6px 0 #4C7B00,0 6px 0 1px rgba(0,0,0,.6),0 16px 30px -10px rgba(120,190,0,.45);
+    transition:transform .12s,box-shadow .12s,filter .18s;
+  }
+  .dl:hover{filter:brightness(1.05)}
+  .dl:active{
+    transform:translateY(6px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 #4C7B00,0 6px 16px -8px rgba(120,190,0,.5);
+  }
+  .dl small{display:block;margin-top:5px;font-weight:600;font-size:11.5px;letter-spacing:.06em;color:#2F4A00;font-family:var(--mono)}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .tag{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:#9FAEBD;
+    padding:6px 10px;border-radius:7px;
+    background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.015));
+    border:1px solid var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  }
+
+  h2{
+    display:flex;align-items:center;gap:9px;
+    margin:22px 0 14px;font-size:14px;font-weight:800;letter-spacing:.02em;color:#E4EEF8;
+  }
+  h2::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--acid);box-shadow:0 0 10px var(--acid);transform:rotate(45deg)}
+  .card h2:first-child{margin-top:0}
+
+  /* ================= 打赏 ================= */
+  .card.tip{text-align:center;padding:24px 22px 26px;
+    background:
+      linear-gradient(158deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 46%),
+      linear-gradient(180deg,#20262E 0%,#191F27 40%,#0E131A 100%);
+  }
+  .card.tip h2{justify-content:center;color:#F2F8FF}
+  .card.tip h2::before{display:none}
+  .card.tip .note{text-align:left;margin-bottom:11px}
+  .qr{
+    position:relative;display:inline-block;margin:10px auto 0;padding:11px;border-radius:18px;
+    background:linear-gradient(180deg,#FCFEFF,#C9D6E4);
+    box-shadow:inset 0 1px 0 #fff,0 14px 28px -12px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.3);
+  }
+  .qr img{display:block;width:184px;height:184px;border-radius:11px}
+  .qr::after{
+    content:"支付宝";position:absolute;right:9px;bottom:-11px;
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:#0A1220;
+    background:var(--acid);padding:3px 8px;border-radius:6px;box-shadow:0 3px 8px rgba(0,0,0,.6);
+  }
+  .qr-cap{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:#8B99A8;margin:16px 0 0}
+  .whisper{
+    font-size:13px;color:#A2AFBF;margin:20px 0 0;padding-top:16px;
+    border-top:1px solid rgba(220,234,246,.1);
+  }
+  .thanks{font-size:13.5px;line-height:1.95;color:#DFEAF6;margin:14px 0 0}
+  .thanks span{font-size:12px;color:#7F8D9C}
+
+  .steps{list-style:none;margin:0;padding:0;counter-reset:s}
+  .steps li{
+    position:relative;counter-increment:s;padding-left:50px;margin-bottom:14px;
+    font-size:14px;line-height:1.85;color:#B7C5D4;
+  }
+  .steps li:last-child{margin-bottom:0}
+  .steps li::before{
+    content:"0" counter(s);position:absolute;left:0;top:-3px;
+    width:33px;height:33px;border-radius:10px;display:grid;place-items:center;
+    font-family:var(--mono);font-size:11.5px;font-weight:700;color:#0A0E13;
+    background:linear-gradient(180deg,#F8FCFF 0%,#C4D2E0 46%,#8C99A7 78%,#DDE8F3 100%);
+    box-shadow:0 3px 0 #3F4A56,0 7px 14px -5px rgba(0,0,0,.9),inset 0 1px 0 #fff;
+  }
+
+  /* ================= 关于作者 ================= */
+  .social .links{display:flex;flex-direction:column;gap:9px;margin-top:4px}
+  .social .links a{
+    display:flex;align-items:center;gap:11px;text-decoration:none;
+    padding:12px 14px;border-radius:12px;font-size:13px;color:#DCE8F4;
+    background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.015));
+    border:1px solid var(--hair);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 3px 0 rgba(0,0,0,.45);
+    transition:border-color .18s,transform .12s,box-shadow .18s;
+  }
+  .social .links a:hover{
+    border-color:rgba(184,255,46,.5);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 0 rgba(0,0,0,.45),0 0 22px rgba(184,255,46,.12);
+  }
+  .social .links a:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 1px 0 rgba(0,0,0,.45)}
+  .social .links svg{flex:none;width:17px;height:17px;stroke:var(--acid);fill:none;stroke-width:1.5}
+  .social .links b{font-weight:700;letter-spacing:.02em}
+  .social .links i{font-style:normal;color:#93A2B1;font-size:12px;margin-left:auto;font-family:var(--mono)}
+
+  details{
+    border-radius:13px;padding:0;margin-bottom:9px;
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+    border:1px solid var(--hair);overflow:hidden;
+  }
+  details summary{
+    list-style:none;cursor:pointer;padding:14px 16px 14px 40px;position:relative;
+    font-size:13.5px;font-weight:700;color:#DCE8F4;
+  }
+  details summary::-webkit-details-marker{display:none}
+  details summary::before{
+    content:"+";position:absolute;left:16px;top:50%;transform:translateY(-50%);
+    font-family:var(--mono);font-size:15px;color:var(--acid);line-height:1;
+  }
+  details[open] summary::before{content:"−"}
+  details[open] summary{border-bottom:1px solid var(--hair)}
+  details .body{padding:13px 16px 15px;font-size:13px;line-height:1.9;color:#A9B7C6}
+  details .body p{margin:0 0 10px}
+  details .body p:last-child{margin-bottom:0}
+
+  .note{
+    font-size:13px;line-height:1.9;color:#A9B7C6;margin:0 0 10px;
+  }
+  .note strong{color:#E8F1FA}
+  .acid{color:var(--acid)}
+
+  footer{
+    margin-top:30px;padding-top:16px;border-top:1px solid rgba(220,234,246,.09);
+    font-size:11px;font-family:var(--mono);letter-spacing:.04em;color:#5F6C7A;line-height:1.9;
+  }
+
+  .toast{
+    position:fixed;left:50%;bottom:34px;z-index:9;
+    transform:translateX(-50%) translateY(18px);
+    background:linear-gradient(180deg,#1A222B,#0B1015);
+    border:1px solid rgba(184,255,46,.35);color:#E6F0FA;
+    padding:12px 18px;border-radius:12px;font-size:13.5px;
+    opacity:0;transition:.25s;pointer-events:none;max-width:86vw;text-align:center;
+    box-shadow:0 14px 30px rgba(0,0,0,.8),0 0 20px rgba(184,255,46,.12);
+  }
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:420px){
+    h1{margin-top:24px}
+    .brand .ver{display:none}
+    .qr img{width:156px;height:156px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .blob,.ticker .row{animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="base"></div>
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="scrim"></div>
+  <div class="grid"></div>
+  <svg class="noise"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#grain)"/></svg>
+  <div class="vign"></div>
+</div>
+
+<div class="wrap">
+
+  <div class="brand">
+    <div class="mark"></div>
+    <div class="name">烙图</div>
+    <div class="sub">ICON FORGE</div>
+    <div class="ver">v1.0 · WIN</div>
+  </div>
+
+  <h1>
+    <span class="chrome">把你的桌面，<br>换成</span><em>自己的样子</em><span class="chrome">。</span>
+  </h1>
+  <p class="lead">
+    拖入程序、快捷方式、文件夹，再把一张图片拖进去，点一下——图标就换了。<br>
+    <span class="dim">换错了？点还原，它当没来过。</span>
+  </p>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="row">
+      <span><b>·</b> 一键换图标 <b>·</b> 免安装 <b>·</b> 16 MB 单文件 <b>·</b> WINDOWS 10 / 11 <b>·</b> 不改程序本体 <b>·</b> 随时还原 <b>·</b> 支持此电脑 / 回收站 <b>·</b></span>
+      <span><b>·</b> 一键换图标 <b>·</b> 免安装 <b>·</b> 16 MB 单文件 <b>·</b> WINDOWS 10 / 11 <b>·</b> 不改程序本体 <b>·</b> 随时还原 <b>·</b> 支持此电脑 / 回收站 <b>·</b></span>
+    </div>
+  </div>
+
+  <!-- ===== 下载与说明 ===== -->
+  <div id="openView">
+
+    <div class="card">
+      <a class="dl" id="dlBtn" href="./laotu.exe" download="烙图.exe" rel="noopener">
+        下载 烙图.exe
+        <small>WINDOWS 10 / 11 · 单文件 · 约 16 MB · 免安装</small>
+      </a>
+      <div class="meta">
+        <span class="tag">免安装</span>
+        <span class="tag">不修改程序本体</span>
+        <span class="tag">随时可还原</span>
+        <span class="tag">文件夹 / 此电脑</span>
+      </div>
+    </div>
+
+    <!-- ===== 打赏 ===== -->
+    <div class="card tip">
+      <h2>这一页没有密码，也没有广告</h2>
+      <p class="note">软件就在上面，随便下。不用注册，不用留邮箱，装完就能用。</p>
+      <p class="note">它花了我很多个晚上，图标前前后后改了三十几遍——因为它要待在你的桌面上，天天被你看见，我不想它难看。</p>
+      <p class="note">如果它让你那天轻松了一点点，可以请我喝一杯。一块两块我都不嫌少，五块十块我会记很久。这些钱会变成下一版的灵感，和凌晨三点的那碗泡面。</p>
+
+      <div class="qr">
+        <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Mk8QbgyPMorLgKxE8YBcvawInac" alt="支付宝收款码">
+      </div>
+      <p class="qr-cap">支付宝 · 任意金额 · 纯属心意</p>
+
+      <p class="whisper">不打赏也完全没关系。你已经把它装上了，这就够了。</p>
+      <p class="thanks">谢谢你在那么多软件里，选中了一个人做的小东西。<br><span>（鞠躬幅度有点大，请别笑我）</span></p>
+    </div>
+
+    <div class="card">
+      <h2>三步换完</h2>
+      <ol class="steps">
+        <li>双击打开，把要换的<b>程序 / 快捷方式 / 文件夹</b>拖进上面那张卡片</li>
+        <li>把<b>图片</b>拖进下面那张卡片（png / jpg / webp / bmp 都行）</li>
+        <li>点右下角<b>「应用图标」</b>。桌面没变就按 F5</li>
+      </ol>
+      <h2>此电脑、回收站怎么换</h2>
+      <ol class="steps">
+        <li>点左下角<b>「系统图标 ▸」</b>，在面板里点一项</li>
+        <li>改完需要重启资源管理器，程序会问你要不要现在重启</li>
+      </ol>
+      <h2>想改回去</h2>
+      <ol class="steps">
+        <li>点右上角<b>「还原」</b></li>
+        <li>把那个东西再拖进来，图标立刻变回原样</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>常见问题</h2>
+      <details>
+        <summary>点了应用，桌面没变？</summary>
+        <div class="body"><p>图标已经换好了，是桌面缓存还旧。点桌面按 F5；还不变就点程序左下角「重启资源管理器」。</p></div>
+      </details>
+      <details>
+        <summary>提示没有权限？</summary>
+        <div class="body"><p>那个文件夹是系统保护的（比如 C:\Windows、Program Files）。程序会问你要不要用管理员身份重试，点是、过一下 UAC 就行。</p></div>
+      </details>
+      <details>
+        <summary>会改坏我的程序吗？</summary>
+        <div class="body"><p>不会。程序本身的文件一个字节都不动，只改桌面快捷方式上显示的图标。</p></div>
+      </details>
+      <details>
+        <summary>任务栏图标为什么没变？</summary>
+        <div class="body"><p>任务栏读的是程序本体，不读快捷方式，所以不受影响。</p></div>
+      </details>
+      <details>
+        <summary>杀毒软件报警？</summary>
+        <div class="body"><p>这是用 PyInstaller 打包的单文件程序，个别杀软会对这类程序误报。可以加信任，或者联系我发你未压缩的版本。</p></div>
+      </details>
+    </div>
+
+  <!-- ===== 关于作者 ===== -->
+    <div class="card social">
+      <h2>作者平时在拍复古 DV</h2>
+      <p class="note">软件之外，我用老磁带和光盘摄像机拍点东西：甘南的草甸、千禧年的街灯、23 年前那场没拍清楚的晚霞。像素很粗，粗得刚刚好。</p>
+      <p class="note">想来看，就在下面这几个地方。那边没有软件，只有一些慢下来的画面。</p>
+      <div class="links">
+        <a href="https://space.bilibili.com/3690977518684703" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="18" height="13" rx="3.5"/><path d="M7.5 3l3 3.5M16.5 3l-3 3.5"/><path d="M10 12v4.5l4-2.25z"/></svg>
+          <b>哔哩哔哩</b><i>蓝苹果乐园BAH</i>
+        </a>
+        <a href="https://www.xiaohongshu.com/search_result?keyword=%E8%93%9D%E8%8B%B9%E6%9E%9C%E4%B9%90%E5%9B%AD" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8 15.5V8.5l4 4 4-4v7"/></svg>
+          <b>小红书</b><i>蓝苹果乐园</i>
+        </a>
+        <a href="https://www.douyin.com/search/%E8%93%9D%E8%8B%B9%E6%9E%9C%E4%B9%90%E5%9B%AD?type=user" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="16" r="3.4"/><path d="M12.4 16V5.5c.6 2.6 2.6 4 5 4.2"/></svg>
+          <b>抖音</b><i>蓝苹果乐园</i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    烙图 · 一键替换桌面图标<br>
+    仅修改快捷方式、文件夹与系统图标的显示 · 不修改任何程序文件本身<br>
+    WINDOWS 10 / 11 · 以当前用户身份运行即可 · 改系统图标需重启资源管理器
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   卖 家 配 置 区 —— 只有这一行
+   ============================================================ */
+const DOWNLOAD_URL  = "./laotu.exe";        // 下载地址：文件与网页同目录，直接下载
+
+/* ============================================================
+   以下逻辑不用动
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+const toastEl = $("toast");
+
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add("on");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toastEl.classList.remove("on"), 2200);
+}
+
+/* 下载：先取回文件再以「烙图.exe」为名保存，避免浏览器用服务器上的英文文件名 */
+$("dlBtn").addEventListener("click", async (e) => {
+  if (!DOWNLOAD_URL){
+    e.preventDefault();
+    toast("下载地址还没配置，请联系卖家");
+    return;
+  }
+  e.preventDefault();
+  const btn = $("dlBtn");
+  if (btn.dataset.busy) return;
+  btn.dataset.busy = "1";
+  const original = btn.innerHTML;
+  btn.innerHTML = '正在准备安装包…<small>首次需取回约 16 MB，请稍等几秒</small>';
+  try {
+    const res = await fetch(DOWNLOAD_URL, { cache: "force-cache" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "烙图.exe";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast("已开始下载：烙图.exe");
+  } catch (err) {
+    window.location.href = DOWNLOAD_URL;
+  } finally {
+    btn.innerHTML = original;
+    delete btn.dataset.busy;
+  }
+});
+
+/* 轻微视差：鼠标移动时铬面缓慢偏移，制造立体感（触屏与降级动画环境自动跳过） */
+(function(){
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (window.matchMedia && window.matchMedia("(hover: none)").matches) return;
+  const b1 = document.querySelector(".b1"), b2 = document.querySelector(".b2");
+  let tx = 0, ty = 0, cx = 0, cy = 0;
+  window.addEventListener("pointermove", (e) => {
+    tx = (e.clientX / window.innerWidth - .5) * 34;
+    ty = (e.clientY / window.innerHeight - .5) * 26;
+  });
+  (function loop(){
+    cx += (tx - cx) * .05; cy += (ty - cy) * .05;
+    if (b1) b1.style.translate = cx.toFixed(2) + "px " + cy.toFixed(2) + "px";
+    if (b2) b2.style.translate = (-cx * .7).toFixed(2) + "px " + (-cy * .7).toFixed(2) + "px";
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
+</body>
+</html>
